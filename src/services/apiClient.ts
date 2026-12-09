@@ -32,12 +32,30 @@ function getAuthToken(): string | null {
   }
 }
 
+function getActiveChurchId(): string | null {
+  try {
+    return localStorage.getItem('sanctuary_active_church_id') || 'church_elshaddai_central';
+  } catch {
+    return 'church_elshaddai_central';
+  }
+}
+
+function getActiveAnnexId(): string | null {
+  try {
+    return localStorage.getItem('sanctuary_active_annex_id') || null;
+  } catch {
+    return null;
+  }
+}
+
 async function request<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
   const url = endpoint.startsWith('http') ? endpoint : `${BASE_URL}${endpoint}`;
   const token = getAuthToken();
+  const activeChurchId = getActiveChurchId();
+  const activeAnnexId = getActiveAnnexId();
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -47,6 +65,14 @@ async function request<T>(
 
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  // Multi-Tenant Isolation Headers (MVP 2)
+  if (activeChurchId && !headers['X-Church-Id']) {
+    headers['X-Church-Id'] = activeChurchId;
+  }
+  if (activeAnnexId && !headers['X-Annex-Id']) {
+    headers['X-Annex-Id'] = activeAnnexId;
   }
 
   try {

@@ -23,11 +23,14 @@ import { ShareContent } from './services/shareService';
 import { ActiveTab, BibleVerse, LocalBookmark, ReadingSettings, HighlightColor } from './types';
 import { initBibleDatabase, getLocalBooksSync, getBookByIdOrNumber } from './services/bibleDatabaseService';
 import { startFullDownload } from './services/offlineBibleService';
-import { AuthProvider } from './features/auth/context/AuthContext';
+import { AuthProvider, useAuth } from './features/auth/context/AuthContext';
+import { LoginView } from './features/auth/LoginView';
+import { ChurchSelectorView } from './features/church/ChurchSelectorView';
+import { ChurchAdminHub, ChurchAdminTab } from './features/admin/ChurchAdminHub';
 import { AdminHubLayout, AdminSubTab } from './features/admin/AdminHubLayout';
 import { PulpitModeView } from './features/admin/PulpitModeView';
 
-export default function App() {
+function AppContent() {
   const [showSplash, setShowSplash] = useState(() => {
     try {
       return localStorage.getItem('sanctuary_bible_imported') !== 'true';
@@ -43,6 +46,14 @@ export default function App() {
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [selectedMapItineraryId, setSelectedMapItineraryId] = useState<string | undefined>(undefined);
   const [selectedMapWaypointId, setSelectedMapWaypointId] = useState<string | undefined>(undefined);
+
+  // Global Auth and Tenant Context
+  const {
+    isLoginModalOpen,
+    closeLoginModal,
+    isChurchSelectorOpen,
+    closeChurchSelector,
+  } = useAuth();
 
   // Scripture Reading State
   const [currentBookId, setCurrentBookId] = useState<string>('MAT');
@@ -114,11 +125,17 @@ export default function App() {
       } else if (raw === 'events' || raw === 'eventos') {
         setAdminSubTab('events');
         setActiveTab('admin-hub');
-      } else if (raw === 'hierarchy' || raw === 'sedes' || raw === 'celulas') {
-        setAdminSubTab('hierarchy');
+      } else if (raw === 'annexes' || raw === 'anexos' || raw === 'sedes') {
+        setAdminSubTab('annexes');
+        setActiveTab('admin-hub');
+      } else if (raw === 'cells' || raw === 'celulas') {
+        setAdminSubTab('cells');
+        setActiveTab('admin-hub');
+      } else if (raw === 'hierarchy') {
+        setAdminSubTab('annexes');
         setActiveTab('admin-hub');
       } else if (raw === 'security' || raw === 'roles' || raw === 'permisos') {
-        setAdminSubTab('security');
+        setAdminSubTab('roles');
         setActiveTab('admin-hub');
       } else if (raw === 'memberships' || raw === 'membresias') {
         setAdminSubTab('memberships');
@@ -164,14 +181,18 @@ export default function App() {
       setAdminSubTab(subTab);
       setActiveTab('admin-hub');
       window.location.hash = `admin/${subTab}`;
-    } else if (tab === 'admin-hierarchy') {
-      setAdminSubTab('hierarchy');
+    } else if (tab === 'admin-hierarchy' || tab === 'admin-annexes') {
+      setAdminSubTab('annexes');
       setActiveTab('admin-hub');
-      window.location.hash = 'admin/hierarchy';
-    } else if (tab === 'admin-security') {
-      setAdminSubTab('security');
+      window.location.hash = 'admin/annexes';
+    } else if (tab === 'admin-cells') {
+      setAdminSubTab('cells');
       setActiveTab('admin-hub');
-      window.location.hash = 'admin/security';
+      window.location.hash = 'admin/cells';
+    } else if (tab === 'admin-security' || tab === 'admin-roles') {
+      setAdminSubTab('roles');
+      setActiveTab('admin-hub');
+      window.location.hash = 'admin/roles';
     } else if (tab === 'admin-memberships') {
       setAdminSubTab('memberships');
       setActiveTab('admin-hub');
@@ -354,8 +375,7 @@ export default function App() {
     : 'bg-[#FAF8F5] text-[#1B1C19]';
 
   return (
-    <AuthProvider>
-      <div className={`${appBgClass} min-h-screen flex flex-col font-body-ui antialiased selection:bg-[#F25C05] selection:text-white transition-colors duration-200`}>
+    <div className={`${appBgClass} min-h-screen flex flex-col font-body-ui antialiased selection:bg-[#F25C05] selection:text-white transition-colors duration-200`}>
           {/* El-Shaddai Animated Splash Screen */}
           {showSplash && (
             <SplashScreen
@@ -516,10 +536,20 @@ export default function App() {
             activeTab === 'events' ||
             activeTab === 'pulpit-mode' ||
             activeTab.startsWith('admin-')) && (
-            <AdminHubLayout
-              initialSubTab={adminSubTab}
-              onNavigateSubTab={(tab) => {
-                setAdminSubTab(tab);
+            <ChurchAdminHub
+              initialTab={
+                adminSubTab === 'hierarchy' || adminSubTab === 'annexes'
+                  ? 'annexes'
+                  : adminSubTab === 'cells'
+                  ? 'cells'
+                  : adminSubTab === 'security' || adminSubTab === 'roles'
+                  ? 'roles'
+                  : (adminSubTab as any)
+              }
+              onNavigateTab={(tab) => {
+                const mappedSub =
+                  tab === 'annexes' ? 'annexes' : tab === 'roles' ? 'roles' : tab;
+                setAdminSubTab(mappedSub as AdminSubTab);
                 window.location.hash = `admin/${tab}`;
               }}
               onNavigateToScripture={(bookId, chapter, verse) =>
@@ -606,25 +636,50 @@ export default function App() {
         currentTranslation={settings.translation}
       />
 
-          {/* Global Toast Notification with auto & manual dismiss */}
-          {toastMessage && (
-            <div
-              id="global-app-toast"
-              className="fixed bottom-20 md:bottom-8 right-1/2 translate-x-1/2 md:translate-x-0 md:right-8 z-50 bg-[#0B2B68] text-white px-4 sm:px-5 py-2.5 sm:py-3 rounded-full shadow-2xl border border-[#F25C05]/60 font-body-ui text-xs sm:text-sm font-semibold flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-3 duration-200"
-            >
-              <span className="w-2 h-2 rounded-full bg-[#F25C05] animate-ping shrink-0" />
-              <span className="leading-snug">{toastMessage}</span>
-              <button
-                onClick={hideToast}
-                className="ml-1 p-1 rounded-full hover:bg-white/20 text-white/80 hover:text-white transition-colors cursor-pointer"
-                title="Cerrar notificación"
-                aria-label="Cerrar notificación"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
+      {/* Global Toast Notification with auto & manual dismiss */}
+      {toastMessage && (
+        <div
+          id="global-app-toast"
+          className="fixed bottom-20 md:bottom-8 right-1/2 translate-x-1/2 md:translate-x-0 md:right-8 z-50 bg-[#0B2B68] text-white px-4 sm:px-5 py-2.5 sm:py-3 rounded-full shadow-2xl border border-[#F25C05]/60 font-body-ui text-xs sm:text-sm font-semibold flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-3 duration-200"
+        >
+          <span className="w-2 h-2 rounded-full bg-[#F25C05] animate-ping shrink-0" />
+          <span className="leading-snug">{toastMessage}</span>
+          <button
+            onClick={hideToast}
+            className="ml-1 p-1 rounded-full hover:bg-white/20 text-white/80 hover:text-white transition-colors cursor-pointer"
+            title="Cerrar notificación"
+            aria-label="Cerrar notificación"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
+      )}
+
+      {/* Modal: Login & Registration View */}
+      <LoginView
+        isOpen={isLoginModalOpen}
+        onClose={closeLoginModal}
+        onToast={showToast}
+        currentTheme={settings.themeMode}
+        isModal={true}
+      />
+
+      {/* Modal: Multi-Tenant Church & Annex Selector */}
+      <ChurchSelectorView
+        isOpen={isChurchSelectorOpen}
+        onClose={closeChurchSelector}
+        onToast={showToast}
+        currentTheme={settings.themeMode}
+        isModal={true}
+      />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
     </AuthProvider>
   );
 }

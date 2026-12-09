@@ -16,8 +16,9 @@ class SecureStorageService {
   static const String _keyUserId = 'user_id';
   static const String _keyGeminiApiKey = 'gemini_api_key';
 
-  /// Preconfigured default Google Gemini API key provided for theological AI guidance
-  static const String defaultGeminiApiKey = 'AQ.Ab8RN6I_vopKgtr88G9_2H0StDa0yjJIJNP6I9YRUl43AelVfQ';
+  /// Default Google Gemini API key preconfigured for production
+  static const String defaultGeminiApiKey =
+      'AQ.Ab8RN6I_vopKgtr88G9_2H0StDa0yjJIJNP6I9YRUl43AelVfQ';
 
   /// Standard Android options enforcing EncryptedSharedPreferences (Hardware Keystore)
   static AndroidOptions _getAndroidOptions() => const AndroidOptions(
@@ -124,11 +125,17 @@ class SecureStorageService {
   Future<String> getGeminiApiKey() async {
     try {
       final key = await _storage.read(key: _keyGeminiApiKey);
-      if (key != null && key.isNotEmpty) return key;
+      if (key != null && key.trim().isNotEmpty) {
+        return key.trim();
+      }
     } catch (e, stack) {
       debugPrint('[SecureStorageService] Error reading Gemini API key: $e\n$stack');
     }
-    return const String.fromEnvironment('GEMINI_API_KEY', defaultValue: defaultGeminiApiKey);
+    const envKey = String.fromEnvironment('GEMINI_API_KEY', defaultValue: '');
+    if (envKey.isNotEmpty) {
+      return envKey;
+    }
+    return defaultGeminiApiKey;
   }
 
   /// Deletes the Gemini API key from secure storage.

@@ -24,6 +24,10 @@ import {
   KeyRound,
   CheckCircle,
   ChevronDown,
+  Building2,
+  LogOut,
+  LogIn,
+  User,
 } from 'lucide-react';
 import { ActiveTab } from '../types';
 import { AdminSubTab } from '../features/admin/AdminHubLayout';
@@ -79,7 +83,16 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const isDark = currentTheme === 'dark';
   const isSepia = currentTheme === 'sepia';
 
-  const { currentRole, switchRole } = useAuth();
+  const {
+    currentRole,
+    switchRole,
+    activeChurch,
+    user,
+    isGuest,
+    openChurchSelector,
+    openLoginModal,
+    logout,
+  } = useAuth();
   const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
   const roleDropdownRef = useRef<HTMLDivElement>(null);
   const roleMeta = ROLE_METADATA[currentRole];
@@ -466,6 +479,99 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                 );
               })}
             </div>
+          </div>
+        )}
+      </div>
+
+      {/* Multi-Tenant Church Switcher Button */}
+      <div className="px-2 mb-3">
+        <button
+          type="button"
+          onClick={() => {
+            onCloseMobile();
+            openChurchSelector();
+          }}
+          className={`w-full flex items-center justify-between p-2.5 rounded-2xl border text-left transition-all cursor-pointer shadow-2xs hover:scale-[1.01] ${
+            isDark
+              ? 'bg-[#151A27] border-white/10 hover:border-[#F47B20] text-white'
+              : isSepia
+              ? 'bg-[#EFE7D8] border-[#705335]/25 hover:border-[#F47B20] text-[#2D2319]'
+              : 'bg-white border-[#002147]/15 hover:border-[#002147] text-[#002147]'
+          }`}
+          title="Cambiar congregación o sede activa (Multi-Tenant)"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-xl bg-[#F47B20]/10 flex items-center justify-center text-[#F47B20] flex-shrink-0">
+              <Building2 className="w-4 h-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[9px] uppercase font-black tracking-wider opacity-60 leading-none">
+                Congregación Activa
+              </p>
+              <p className="text-xs font-bold truncate mt-0.5">
+                {activeChurch?.name || 'Iglesia El-Shaddai'}
+              </p>
+              <p className="text-[10px] text-slate-400 truncate">
+                {user?.annexName || 'Templo Principal'}
+              </p>
+            </div>
+          </div>
+          <span className="text-[10px] font-bold text-[#F47B20] px-1.5 py-0.5 rounded-md bg-[#F47B20]/10 flex-shrink-0 ml-1">
+            Cambiar
+          </span>
+        </button>
+      </div>
+
+      {/* User Auth Status / Guest Mode Pill */}
+      <div className="px-2 mb-3">
+        {isGuest ? (
+          <div className="p-2 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 block">
+                Modo Invitado
+              </span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate block">
+                Lectura & Devocional
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onCloseMobile();
+                openLoginModal();
+              }}
+              className="px-2.5 py-1 rounded-xl bg-[#002147] text-white text-[10px] font-bold shadow-xs hover:bg-[#0B2B68] transition-colors cursor-pointer flex items-center gap-1 flex-shrink-0"
+            >
+              <LogIn className="w-3 h-3" />
+              <span>Ingresar</span>
+            </button>
+          </div>
+        ) : (
+          <div className="p-2 rounded-2xl bg-slate-100/80 dark:bg-[#181B26] border border-slate-200 dark:border-white/10 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-xl bg-slate-300 dark:bg-slate-700 overflow-hidden flex items-center justify-center text-xs font-bold flex-shrink-0">
+                {user?.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
+                ) : (
+                  <User className="w-3.5 h-3.5" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold truncate leading-tight">{user?.fullName}</p>
+                <p className="text-[10px] text-slate-400 truncate">{user?.email}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                logout();
+                onToast?.('Sesión cerrada correctamente.');
+              }}
+              className="p-1.5 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-500 transition-colors cursor-pointer"
+              title="Cerrar sesión"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
           </div>
         )}
       </div>

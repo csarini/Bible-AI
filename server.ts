@@ -54,8 +54,323 @@ async function startServer() {
   });
 
   // ----------------------------------------------------
-  // Admin Hub & Church API Endpoints (MVP 2 Gateway)
+  // Auth & Multi-Tenant Church Endpoints (MVP 2 Gateway)
   // ----------------------------------------------------
+  const inMemoryChurches = [
+    {
+      id: 'church_elshaddai_central',
+      name: 'Iglesia Cristiana El-Shaddai Central',
+      denomination: 'Evangélica Pentecostal / Alianza de Santidad',
+      city: 'Santiago Centro',
+      country: 'Chile',
+      mainPastor: 'Pastor David Ben-David & Pastora Sara Ben-David',
+      logoUrl: 'https://images.unsplash.com/photo-1548625361-16eb792ff459?w=200&auto=format&fit=crop&q=80',
+      memberCount: 1140,
+      sedesCount: 3,
+      annexesCount: 3,
+      cellsCount: 6,
+      userRoleInChurch: 'church_pastor_admin',
+      isHeadquarters: true,
+    },
+    {
+      id: 'church_catedral_fe',
+      name: 'Catedral de la Fe - Sede Internacional',
+      denomination: 'Alianza Cristiana & Misionera',
+      city: 'Viña del Mar / Valparaíso',
+      country: 'Chile',
+      mainPastor: 'Pastor Roberto Silva & Pastora Miriam',
+      logoUrl: 'https://images.unsplash.com/photo-1519817650390-64a93db51149?w=200&auto=format&fit=crop&q=80',
+      memberCount: 820,
+      sedesCount: 2,
+      annexesCount: 2,
+      cellsCount: 4,
+      userRoleInChurch: 'church_pastor_admin',
+      isHeadquarters: false,
+    },
+    {
+      id: 'church_gracia_verdad',
+      name: 'Comunidad Bíblica Gracia & Verdad',
+      denomination: 'Bautista Histórica / Gracia Soberana',
+      city: 'Concepción',
+      country: 'Chile',
+      mainPastor: 'Pastor Ezequiel Navarro',
+      logoUrl: 'https://images.unsplash.com/photo-1438232992991-995b7058bbb3?w=200&auto=format&fit=crop&q=80',
+      memberCount: 340,
+      sedesCount: 1,
+      annexesCount: 1,
+      cellsCount: 3,
+      userRoleInChurch: 'sede_leader',
+      isHeadquarters: false,
+    },
+  ];
+
+  let inMemoryAnnexes = [
+    {
+      id: 'anexo_san_pedro',
+      churchId: 'church_elshaddai_central',
+      sedeId: 'sede_norte',
+      sedeName: 'Sede Norte - Campus Esperanza',
+      name: 'Anexo Sector San Pedro',
+      address: 'Calle San Pedro 55 - Módulo Anexo B',
+      leaderInCharge: 'Pastor Gabriel Cruz',
+      phone: '+56 9 5432 1098',
+      meetingDays: 'Jueves 19:30 & Domingos 09:30',
+      activeMembersCount: 95,
+    },
+    {
+      id: 'anexo_los_olivos',
+      churchId: 'church_elshaddai_central',
+      sedeId: 'sede_central',
+      sedeName: 'Templo Principal - Sede Central',
+      name: 'Anexo Los Olivos de Paz',
+      address: 'Pasaje Los Olivos 320, Sector Matta',
+      leaderInCharge: 'Líder Esther Rojas',
+      phone: '+56 9 4321 0987',
+      meetingDays: 'Martes 19:00 & Sábados 18:00',
+      activeMembersCount: 75,
+    },
+    {
+      id: 'anexo_renuevo',
+      churchId: 'church_elshaddai_central',
+      sedeId: 'sede_sur',
+      sedeName: 'Sede Sur - Campus Cordillera',
+      name: 'Misión Filial El Renuevo',
+      address: 'Av. Las Torres 110, Villa Sur',
+      leaderInCharge: 'Pastor Carlos Meneses',
+      phone: '+56 9 3210 9876',
+      meetingDays: 'Miércoles 19:30 & Domingos 11:30',
+      activeMembersCount: 60,
+    },
+  ];
+
+  let inMemoryCells = [
+    {
+      id: 'cel_c01',
+      churchId: 'church_elshaddai_central',
+      sedeId: 'sede_central',
+      sedeName: 'Templo Principal',
+      code: 'CEL-C01',
+      name: 'Célula Betel - Familias en Victoria',
+      leaderName: 'Hno. Roberto Carrizo',
+      hostName: 'Familia Carrizo Gómez',
+      address: 'Pasaje de la Fe 340, Depto 4',
+      neighborhood: 'Sector Matta',
+      dayOfWeek: 'Miércoles',
+      meetingTime: '20:00',
+      membersCount: 14,
+      targetAudience: 'Familias',
+      status: 'active',
+    },
+    {
+      id: 'cel_c02',
+      churchId: 'church_elshaddai_central',
+      sedeId: 'sede_central',
+      sedeName: 'Templo Principal',
+      code: 'CEL-C02',
+      name: 'Célula Peniel - Jóvenes Con Propósito',
+      leaderName: 'Hno. Lucas Silva',
+      hostName: 'Familia Silva Valenzuela',
+      address: 'Av. Portugal 780',
+      neighborhood: 'Sector Centro Sur',
+      dayOfWeek: 'Viernes',
+      meetingTime: '19:30',
+      membersCount: 18,
+      targetAudience: 'Jóvenes',
+      status: 'active',
+    },
+    {
+      id: 'cel_n01',
+      churchId: 'church_elshaddai_central',
+      sedeId: 'sede_norte',
+      sedeName: 'Sede Norte',
+      code: 'CEL-N01',
+      name: 'Célula Sión - Mujeres de Gracia',
+      leaderName: 'Hna. Marta Morales',
+      hostName: 'Hna. Marta Morales',
+      address: 'Calle Los Jazmines 120',
+      neighborhood: 'Recoleta Norte',
+      dayOfWeek: 'Jueves',
+      meetingTime: '19:00',
+      membersCount: 12,
+      targetAudience: 'Mujeres',
+      status: 'active',
+    },
+  ];
+
+  // Auth Routes
+  app.post('/api/v1/auth/login', (req, res) => {
+    const { email, password, role, churchId } = req.body;
+    const resolvedRole = role || (email?.includes('pastor') ? 'church_pastor_admin' : 'member');
+    const resolvedChurchId = churchId || req.headers['x-church-id'] || 'church_elshaddai_central';
+    const activeChurchObj = inMemoryChurches.find((c) => c.id === resolvedChurchId) || inMemoryChurches[0];
+
+    const user = {
+      id: `usr_${Date.now()}`,
+      email: email || 'pastor.admin@elshaddai.org',
+      fullName: email ? email.split('@')[0].replace(/[._]/g, ' ') : 'Pastor David Ben-David',
+      role: resolvedRole,
+      churchId: activeChurchObj.id,
+      churchName: activeChurchObj.name,
+      annexId: 'annex_central',
+      annexName: 'Templo Principal',
+      avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+      phone: '+1 (555) 019-2834',
+    };
+
+    const token = `jwt_${Date.now()}_bearer_${resolvedRole}`;
+    res.json({
+      success: true,
+      token,
+      user,
+      availableChurches: inMemoryChurches,
+    });
+  });
+
+  app.post('/api/v1/auth/register', (req, res) => {
+    const { fullName, email, churchId, requestedRole } = req.body;
+    const resolvedChurchId = churchId || 'church_elshaddai_central';
+    const activeChurchObj = inMemoryChurches.find((c) => c.id === resolvedChurchId) || inMemoryChurches[0];
+
+    const user = {
+      id: `usr_reg_${Date.now()}`,
+      email: email || 'nuevo.miembro@elshaddai.org',
+      fullName: fullName || 'Nuevo Miembro',
+      role: requestedRole || 'member',
+      churchId: activeChurchObj.id,
+      churchName: activeChurchObj.name,
+      annexId: 'annex_central',
+      annexName: 'Templo Principal',
+    };
+
+    const token = `jwt_reg_${Date.now()}`;
+    res.status(201).json({
+      success: true,
+      token,
+      user,
+      availableChurches: inMemoryChurches,
+    });
+  });
+
+  app.post('/api/v1/auth/oauth', (req, res) => {
+    const { provider } = req.body;
+    const isGoogle = provider === 'google';
+    const user = {
+      id: `usr_oauth_${provider}_${Date.now()}`,
+      email: isGoogle ? 'pastor.google@elshaddai.org' : 'pastor.apple@icloud.com',
+      fullName: isGoogle ? 'Pastor David Ben-David (Google Verified)' : 'David Ben-David (Apple ID)',
+      role: 'church_pastor_admin',
+      churchId: 'church_elshaddai_central',
+      churchName: 'Iglesia Cristiana El-Shaddai Central',
+      annexId: 'annex_central',
+      annexName: 'Templo Principal',
+      avatarUrl: isGoogle
+        ? 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80'
+        : undefined,
+    };
+    const token = `jwt_${provider}_token_${Date.now()}`;
+    res.json({
+      success: true,
+      token,
+      user,
+      availableChurches: inMemoryChurches,
+    });
+  });
+
+  app.get('/api/v1/auth/me', (req, res) => {
+    const authHeader = req.headers['authorization'];
+    const tenantChurchId = (req.headers['x-church-id'] as string) || 'church_elshaddai_central';
+    const activeChurchObj = inMemoryChurches.find((c) => c.id === tenantChurchId) || inMemoryChurches[0];
+
+    res.json({
+      user: {
+        id: 'usr_pastor_01',
+        email: 'pastor.admin@elshaddai.org',
+        fullName: 'Pastor David Ben-David',
+        role: 'church_pastor_admin',
+        churchId: activeChurchObj.id,
+        churchName: activeChurchObj.name,
+        annexId: 'annex_central',
+        annexName: 'Templo Principal',
+      },
+      availableChurches: inMemoryChurches,
+    });
+  });
+
+  // Multi-Tenant Churches Endpoints
+  app.get('/api/v1/churches', (req, res) => {
+    res.json({ churches: inMemoryChurches });
+  });
+
+  app.get('/api/v1/churches/:id', (req, res) => {
+    const { id } = req.params;
+    const church = inMemoryChurches.find((c) => c.id === id);
+    if (!church) return res.status(404).json({ error: 'Iglesia no encontrada' });
+    res.json({ church });
+  });
+
+  // Annexes Endpoints
+  app.get('/api/v1/churches/:id/annexes', (req, res) => {
+    const { id } = req.params;
+    const list = inMemoryAnnexes.filter((a) => a.churchId === id || id === 'all');
+    res.json({ annexes: list.length > 0 ? list : inMemoryAnnexes });
+  });
+
+  app.post('/api/v1/churches/:id/annexes', (req, res) => {
+    const { id } = req.params;
+    const newAnnex = {
+      ...req.body,
+      id: `anexo_${Date.now()}`,
+      churchId: id,
+    };
+    inMemoryAnnexes.unshift(newAnnex);
+    res.status(201).json(newAnnex);
+  });
+
+  app.put('/api/v1/churches/:id/annexes/:annexId', (req, res) => {
+    const { annexId } = req.params;
+    const idx = inMemoryAnnexes.findIndex((a) => a.id === annexId);
+    if (idx === -1) return res.status(404).json({ error: 'Anexo no encontrado' });
+    inMemoryAnnexes[idx] = { ...inMemoryAnnexes[idx], ...req.body };
+    res.json(inMemoryAnnexes[idx]);
+  });
+
+  app.delete('/api/v1/churches/:id/annexes/:annexId', (req, res) => {
+    const { annexId } = req.params;
+    inMemoryAnnexes = inMemoryAnnexes.filter((a) => a.id !== annexId);
+    res.json({ success: true });
+  });
+
+  // Cells Endpoints
+  app.get('/api/v1/churches/:id/cells', (req, res) => {
+    const { id } = req.params;
+    const list = inMemoryCells.filter((c) => c.churchId === id || id === 'all');
+    res.json({ cells: list.length > 0 ? list : inMemoryCells });
+  });
+
+  app.post('/api/v1/churches/:id/cells', (req, res) => {
+    const { id } = req.params;
+    const newCell = {
+      ...req.body,
+      id: `cel_${Date.now()}`,
+      churchId: id,
+    };
+    inMemoryCells.unshift(newCell);
+    res.status(201).json(newCell);
+  });
+
+  app.put('/api/v1/churches/:id/cells/:cellId', (req, res) => {
+    const { cellId } = req.params;
+    const idx = inMemoryCells.findIndex((c) => c.id === cellId);
+    if (idx === -1) return res.status(404).json({ error: 'Célula no encontrada' });
+    inMemoryCells[idx] = { ...inMemoryCells[idx], ...req.body };
+    res.json(inMemoryCells[idx]);
+  });
+
+  app.delete('/api/v1/churches/:id/cells/:cellId', (req, res) => {
+    const { cellId } = req.params;
+    inMemoryCells = inMemoryCells.filter((c) => c.id !== cellId);
+    res.json({ success: true });
+  });
   let inMemoryMemberships: any[] = [
     {
       id: 'req_flutter_001',

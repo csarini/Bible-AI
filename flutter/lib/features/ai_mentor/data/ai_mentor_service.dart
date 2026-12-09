@@ -22,7 +22,8 @@ class AiMentorService {
       'Solo puedo responder preguntas relacionadas con el estudio bíblico y teológico.';
 
   /// Default Google Gemini API key configured for theological mentoring
-  static const String defaultGeminiApiKey = 'AQ.Ab8RN6I_vopKgtr88G9_2H0StDa0yjJIJNP6I9YRUl43AelVfQ';
+  static const String defaultGeminiApiKey =
+      'AQ.Ab8RN6I_vopKgtr88G9_2H0StDa0yjJIJNP6I9YRUl43AelVfQ';
 
   /// Strict theological system instruction for all AI models.
   static const String theologicalSystemPrompt = '''
@@ -101,15 +102,19 @@ DIRECTIVAS CRÍTICAS DE RESPUESTA:
     final secureGeminiKey = secureStorage != null
         ? await secureStorage!.getGeminiApiKey()
         : null;
-    final activeApiKey = (apiKey != null && apiKey!.isNotEmpty)
-        ? apiKey!
+    final dbApiKey = await database.getSetting('ai_api_key');
+    final dbGeminiKey = await database.getSetting('ai_gemini_key');
+
+    final activeApiKey = (apiKey != null && apiKey.isNotEmpty)
+        ? apiKey
         : (secureGeminiKey != null && secureGeminiKey.isNotEmpty)
             ? secureGeminiKey
-            : await database.getSetting('ai_api_key') ??
-                await database.getSetting('ai_gemini_key') ??
-                (const String.fromEnvironment('GEMINI_API_KEY').isNotEmpty
-                    ? const String.fromEnvironment('GEMINI_API_KEY')
-                    : (secureStorage != null ? SecureStorageService.defaultGeminiApiKey : defaultGeminiApiKey));
+            : (dbApiKey != null && dbApiKey.isNotEmpty)
+                ? dbApiKey
+                : (dbGeminiKey != null && dbGeminiKey.isNotEmpty)
+                    ? dbGeminiKey
+                    : const String.fromEnvironment('GEMINI_API_KEY',
+                        defaultValue: defaultGeminiApiKey);
     final activeModel = model ??
         await database.getSetting('ai_model');
     final activeEndpoint = endpoint ??

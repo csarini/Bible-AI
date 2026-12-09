@@ -19,6 +19,9 @@ import { SermonsAdminView } from './SermonsAdminView';
 import { PulpitModeView } from './PulpitModeView';
 import { ChurchHierarchyAdminView } from './ChurchHierarchyAdminView';
 import { SecurityRolesAdminView } from './SecurityRolesAdminView';
+import { AnnexManagerView } from './AnnexManagerView';
+import { CellManagerView } from './CellManagerView';
+import { RoleAssignmentView } from './RoleAssignmentView';
 import { churchHierarchyService } from '../../services/church_hierarchy.service';
 
 export type AdminSubTab =
@@ -29,7 +32,10 @@ export type AdminSubTab =
   | 'security'
   | 'memberships'
   | 'food-court'
-  | 'announcements';
+  | 'announcements'
+  | 'annexes'
+  | 'cells'
+  | 'roles';
 
 interface AdminHubLayoutProps {
   initialSubTab?: AdminSubTab;
@@ -149,6 +155,30 @@ export const AdminHubLayout: React.FC<AdminHubLayoutProps> = ({
       group: 'operations',
     },
     {
+      id: 'annexes',
+      label: 'Anexos Filiales',
+      icon: Building,
+      module: 'church_hierarchy',
+      badge: 'Filiales',
+      group: 'operations',
+    },
+    {
+      id: 'cells',
+      label: 'Células en Hogares',
+      icon: Building,
+      module: 'church_hierarchy',
+      badge: 'Red Celular',
+      group: 'operations',
+    },
+    {
+      id: 'roles',
+      label: 'Asignación de Roles',
+      icon: Shield,
+      module: 'security',
+      badge: 'RBAC',
+      group: 'operations',
+    },
+    {
       id: 'announcements',
       label: 'Avisos Push (FCM)',
       icon: Bell,
@@ -240,6 +270,24 @@ export const AdminHubLayout: React.FC<AdminHubLayoutProps> = ({
         {activeSubTab === 'announcements' && (
           <RoleGuard module="announcements">
             <AnnouncementsAdminView onToast={onToast} currentTheme={currentTheme} />
+          </RoleGuard>
+        )}
+
+        {activeSubTab === 'annexes' && (
+          <RoleGuard module="church_hierarchy">
+            <AnnexManagerView onToast={onToast} currentTheme={currentTheme} />
+          </RoleGuard>
+        )}
+
+        {activeSubTab === 'cells' && (
+          <RoleGuard module="church_hierarchy">
+            <CellManagerView onToast={onToast} currentTheme={currentTheme} />
+          </RoleGuard>
+        )}
+
+        {activeSubTab === 'roles' && (
+          <RoleGuard module="security">
+            <RoleAssignmentView onToast={onToast} currentTheme={currentTheme} />
           </RoleGuard>
         )}
       </div>

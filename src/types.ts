@@ -106,6 +106,9 @@ export type ActiveTab =
   | 'admin-events'
   | 'admin-announcements'
   | 'admin-hierarchy'
+  | 'admin-annexes'
+  | 'admin-cells'
+  | 'admin-roles'
   | 'admin-security'
   | 'pulpit-mode';
 

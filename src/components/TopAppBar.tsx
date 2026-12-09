@@ -1,7 +1,8 @@
 import React from 'react';
-import { Menu, BookOpen, SlidersHorizontal, Shield } from 'lucide-react';
+import { Menu, BookOpen, SlidersHorizontal, Building2, User, LogIn } from 'lucide-react';
 import { ActiveTab } from '../types';
 import { ChurchLogo } from './ChurchLogo';
+import { useAuth } from '../features/auth/context/AuthContext';
 
 interface TopAppBarProps {
   onToggleDrawer: () => void;
@@ -28,6 +29,8 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
 }) => {
   const isDark = currentTheme === 'dark';
   const isSepia = currentTheme === 'sepia';
+
+  const { activeChurch, openChurchSelector, isGuest, user, openLoginModal } = useAuth();
 
   const headerBgClass = isDark
     ? 'bg-[#131722]/95 border-[#252D43] text-[#F1F3F9]'
@@ -84,6 +87,25 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
           </div>
         </button>
 
+        {/* Tenant Church Switcher Pill */}
+        <button
+          type="button"
+          onClick={openChurchSelector}
+          className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all cursor-pointer shadow-2xs hover:border-[#F47B20] ${
+            isDark
+              ? 'bg-[#1C2337] border-[#252D43] text-white hover:bg-[#252D43]'
+              : isSepia
+              ? 'bg-[#EAE0D0] border-[#705335]/25 text-[#3E2C1A] hover:bg-[#DFCDB9]'
+              : 'bg-white border-[#0B2B68]/15 text-[#002147] hover:bg-slate-50'
+          }`}
+          title="Cambiar congregación activa (Multi-Tenant)"
+        >
+          <Building2 className="w-3.5 h-3.5 text-[#F47B20]" />
+          <span className="truncate max-w-[130px] md:max-w-[180px]">
+            {activeChurch?.name || 'El-Shaddai Central'}
+          </span>
+        </button>
+
         {/* Quick Context Scripture Pill (when reading) */}
         {activeTab === 'scripture' && (
           <button
@@ -109,8 +131,45 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
         )}
       </div>
 
-      {/* Right Action Icons: Settings/Preferences */}
-      <div className="flex items-center gap-1 sm:gap-2">
+      {/* Right Action Icons: Account & Settings/Preferences */}
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        {/* User Account / Auth Button */}
+        {isGuest ? (
+          <button
+            type="button"
+            onClick={openLoginModal}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#002147] hover:bg-[#0B2B68] text-white text-xs font-bold transition-all shadow-xs cursor-pointer border border-[#D4AF37]/40"
+            title="Iniciar sesión o registrarse"
+          >
+            <LogIn className="w-3.5 h-3.5 text-[#FED65B]" />
+            <span className="hidden sm:inline">Ingresar</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={openLoginModal}
+            className={`inline-flex items-center gap-1.5 p-1 sm:px-2.5 sm:py-1 rounded-full border transition-all cursor-pointer ${
+              isDark
+                ? 'bg-[#1C2337] border-[#252D43] text-white hover:border-[#F47B20]'
+                : isSepia
+                ? 'bg-[#EAE0D0] border-[#705335]/25 text-[#3E2C1A] hover:border-[#F47B20]'
+                : 'bg-white border-[#0B2B68]/15 text-[#002147] hover:border-[#F47B20]'
+            }`}
+            title={`Conectado como: ${user?.fullName || 'Usuario'}`}
+          >
+            <div className="w-5 h-5 rounded-full overflow-hidden bg-[#002147] text-white flex items-center justify-center text-[10px] font-bold">
+              {user?.avatarUrl ? (
+                <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
+              ) : (
+                <User className="w-3 h-3" />
+              )}
+            </div>
+            <span className="hidden sm:inline text-xs font-semibold truncate max-w-[100px]">
+              {user?.fullName?.split(' ')[0] || 'Usuario'}
+            </span>
+          </button>
+        )}
+
         {/* Configuration / Reading Settings Icon Button */}
         {onOpenSettings && (
           <button
