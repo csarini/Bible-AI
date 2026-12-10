@@ -99,22 +99,27 @@ DIRECTIVAS CRÍTICAS DE RESPUESTA:
     final activeProvider = provider ??
         await database.getSetting('ai_provider') ??
         'gemini';
-    final secureGeminiKey = secureStorage != null
-        ? await secureStorage!.getGeminiApiKey()
-        : null;
+    final secureGeminiKey = await secureStorage?.getGeminiApiKey();
     final dbApiKey = await database.getSetting('ai_api_key');
     final dbGeminiKey = await database.getSetting('ai_gemini_key');
+    final explicitApiKey = apiKey;
 
-    final activeApiKey = (apiKey != null && apiKey.isNotEmpty)
-        ? apiKey
-        : (secureGeminiKey != null && secureGeminiKey.isNotEmpty)
-            ? secureGeminiKey
-            : (dbApiKey != null && dbApiKey.isNotEmpty)
-                ? dbApiKey
-                : (dbGeminiKey != null && dbGeminiKey.isNotEmpty)
-                    ? dbGeminiKey
-                    : const String.fromEnvironment('GEMINI_API_KEY',
-                        defaultValue: defaultGeminiApiKey);
+    String activeApiKey = const String.fromEnvironment(
+      'GEMINI_API_KEY',
+      defaultValue: defaultGeminiApiKey,
+    );
+    if (dbGeminiKey != null && dbGeminiKey.isNotEmpty) {
+      activeApiKey = dbGeminiKey;
+    }
+    if (dbApiKey != null && dbApiKey.isNotEmpty) {
+      activeApiKey = dbApiKey;
+    }
+    if (secureGeminiKey != null && secureGeminiKey.isNotEmpty) {
+      activeApiKey = secureGeminiKey;
+    }
+    if (explicitApiKey != null && explicitApiKey.isNotEmpty) {
+      activeApiKey = explicitApiKey;
+    }
     final activeModel = model ??
         await database.getSetting('ai_model');
     final activeEndpoint = endpoint ??

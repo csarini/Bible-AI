@@ -1,32 +1,23 @@
 # ==============================================================================
 # ProGuard / R8 Rules for Biblia Inteligente (Digital Sanctuary)
 # ==============================================================================
+# Flutter embedding and plugins include their own consumer-rules.pro files, and
+# AndroidManifest.xml components (MainActivity, VerseWidgetProvider) are kept by
+# AAPT2. Avoid broad package-level `-keep` rules so R8 can optimize & obfuscate
+# DEX bytecode above Google Play's threshold.
 
-# Flutter Core & Plugins
--keep class io.flutter.app.** { *; }
--keep class io.flutter.plugin.** { *; }
--keep class io.flutter.util.** { *; }
--keep class io.flutter.view.** { *; }
--keep class io.flutter.** { *; }
--keep class io.flutter.plugins.** { *; }
+# Preserve VerseWidgetProvider class & constructor for HomeWidget dynamic lookup
+-keep class com.elshaddai.biblia_inteligente.VerseWidgetProvider {
+    <init>();
+}
 
-# Application Specific Code & Native Kotlin Classes
--keep class com.elshaddai.biblia_inteligente.** { *; }
-
-# AppWidget / HomeWidget Provider
--keep class com.elshaddai.biblia_inteligente.VerseWidgetProvider { *; }
--keep class es.antonborri.home_widget.** { *; }
-
-# Google Play Core (In-App Review & In-App Update)
--keep class com.google.android.play.core.** { *; }
--dontwarn com.google.android.play.core.**
-
-# SQLite3 & Drift Native FFI Libraries
--keep class org.sqlite.** { *; }
--dontwarn org.sqlite.**
-
-# Preserve annotations, line numbers and stacktrace metadata for debugging
+# Preserve annotations, generic signatures, and line numbers for Play Console crash reports
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 -keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+
+# Suppress harmless missing-class warnings from optional transitive dependencies
+-dontwarn com.google.android.play.core.**
+-dontwarn org.sqlite.**
 -dontwarn okhttp3.**
 -dontwarn okio.**
