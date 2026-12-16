@@ -71,9 +71,9 @@ class _SanctuaryNotificationsSheetState
             ),
           ),
 
-          // Header
+          // Header (compact, icon-only action controls)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
                 Container(
@@ -84,82 +84,66 @@ class _SanctuaryNotificationsSheetState
                   ),
                   child: Icon(
                     LucideIcons.bell,
-                    size: 20,
+                    size: 19,
                     color: theme.colorScheme.primary,
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            'Notificaciones',
-                            style: GoogleFonts.inter(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16.5,
-                            ),
+                      Flexible(
+                        child: Text(
+                          'Notificaciones',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
                           ),
-                          if (unreadCount > 0) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: SanctuaryColors.sunOrange,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                '$unreadCount nuevas',
-                                style: GoogleFonts.inter(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      Text(
-                        'Avisos por iglesia, sede, célula y devocional',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
-                          fontSize: 11.5,
-                          color: tokens.textSecondary,
                         ),
                       ),
+                      if (unreadCount > 0) ...[
+                        const SizedBox(width: 7),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: SanctuaryColors.sunOrange,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            '$unreadCount',
+                            style: GoogleFonts.inter(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
                 if (unreadCount > 0)
-                  TextButton(
+                  IconButton(
+                    icon: const Icon(
+                      LucideIcons.checkCircle2,
+                      size: 19,
+                      color: SanctuaryColors.sunOrange,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'Marcar todo como leído',
                     onPressed: () => notifier.markAllAsRead(),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: Text(
-                      'Leer todo',
-                      style: GoogleFonts.inter(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: SanctuaryColors.sunOrange,
-                      ),
-                    ),
                   ),
                 IconButton(
                   icon: Icon(
                     _showTopicPreferences
                         ? LucideIcons.bell
                         : LucideIcons.slidersHorizontal,
-                    size: 18,
+                    size: 19,
                   ),
+                  visualDensity: VisualDensity.compact,
                   tooltip: _showTopicPreferences
                       ? 'Ver notificaciones'
                       : 'Preferencias por sede',
@@ -170,25 +154,27 @@ class _SanctuaryNotificationsSheetState
                   },
                 ),
                 IconButton(
-                  icon: const Icon(LucideIcons.x, size: 20),
+                  icon: const Icon(LucideIcons.x, size: 19),
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Cerrar',
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
             ),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
 
-          // Multi-Tenant Church Switcher Strip
+          // Multi-Tenant Church Switcher Strip (compact labels)
           SizedBox(
-            height: 36,
+            height: 34,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
                 _buildTenantChip(
                   context: context,
-                  label: 'Todas mis iglesias',
+                  label: 'Todas',
                   count: state.totalUnreadCount,
                   isSelected: state.selectedTenantId == null,
                   accentColor: SanctuaryColors.waveNavy,
@@ -200,9 +186,7 @@ class _SanctuaryNotificationsSheetState
                     padding: const EdgeInsets.only(right: 8),
                     child: _buildTenantChip(
                       context: context,
-                      label: tenant.sedeName != null
-                          ? '${tenant.churchName} · ${tenant.sedeName}'
-                          : tenant.churchName,
+                      label: tenant.churchName,
                       count: state.unreadCountForTenant(tenant.churchId),
                       isSelected: state.selectedTenantId == tenant.churchId,
                       accentColor: Color(tenant.accentColorValue),
@@ -217,56 +201,76 @@ class _SanctuaryNotificationsSheetState
           const SizedBox(height: 10),
 
           if (!_showTopicPreferences) ...[
-            // Category / Scope Filter Chips
-            SizedBox(
-              height: 32,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                children: [
-                  _buildFilterChip(
-                    context,
-                    label: 'Todas',
-                    selected: state.selectedFilter == NotificationFilterTab.all,
-                    onTap: () => notifier.selectFilter(NotificationFilterTab.all),
-                  ),
-                  const SizedBox(width: 6),
-                  _buildFilterChip(
-                    context,
-                    label: 'Sin leer',
-                    selected:
-                        state.selectedFilter == NotificationFilterTab.unread,
-                    onTap: () =>
-                        notifier.selectFilter(NotificationFilterTab.unread),
-                  ),
-                  const SizedBox(width: 6),
-                  _buildFilterChip(
-                    context,
-                    label: 'Iglesia',
-                    selected:
-                        state.selectedFilter == NotificationFilterTab.general,
-                    onTap: () =>
-                        notifier.selectFilter(NotificationFilterTab.general),
-                  ),
-                  const SizedBox(width: 6),
-                  _buildFilterChip(
-                    context,
-                    label: 'Sede / Célula',
-                    selected: state.selectedFilter ==
-                        NotificationFilterTab.localScope,
-                    onTap: () => notifier
-                        .selectFilter(NotificationFilterTab.localScope),
-                  ),
-                  const SizedBox(width: 6),
-                  _buildFilterChip(
-                    context,
-                    label: 'Devocional',
-                    selected: state.selectedFilter ==
-                        NotificationFilterTab.devotional,
-                    onTap: () => notifier
-                        .selectFilter(NotificationFilterTab.devotional),
-                  ),
-                ],
+            // Icon-Only Filter Strip
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: tokens.surfaceElevated,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: tokens.border),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildIconFilterButton(
+                        context,
+                        icon: LucideIcons.layoutGrid,
+                        tooltip: 'Todas',
+                        selected:
+                            state.selectedFilter == NotificationFilterTab.all,
+                        onTap: () =>
+                            notifier.selectFilter(NotificationFilterTab.all),
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildIconFilterButton(
+                        context,
+                        icon: LucideIcons.bell,
+                        tooltip: 'Sin leer',
+                        selected: state.selectedFilter ==
+                            NotificationFilterTab.unread,
+                        showDot: unreadCount > 0,
+                        onTap: () =>
+                            notifier.selectFilter(NotificationFilterTab.unread),
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildIconFilterButton(
+                        context,
+                        icon: LucideIcons.church,
+                        tooltip: 'Iglesia',
+                        selected: state.selectedFilter ==
+                            NotificationFilterTab.general,
+                        onTap: () => notifier
+                            .selectFilter(NotificationFilterTab.general),
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildIconFilterButton(
+                        context,
+                        icon: LucideIcons.users,
+                        tooltip: 'Sede / Célula',
+                        selected: state.selectedFilter ==
+                            NotificationFilterTab.localScope,
+                        onTap: () => notifier
+                            .selectFilter(NotificationFilterTab.localScope),
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildIconFilterButton(
+                        context,
+                        icon: LucideIcons.bookOpen,
+                        tooltip: 'Devocional',
+                        selected: state.selectedFilter ==
+                            NotificationFilterTab.devotional,
+                        onTap: () => notifier
+                            .selectFilter(NotificationFilterTab.devotional),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
 
@@ -374,37 +378,56 @@ class _SanctuaryNotificationsSheetState
     );
   }
 
-  Widget _buildFilterChip(
+  Widget _buildIconFilterButton(
     BuildContext context, {
-    required String label,
+    required IconData icon,
+    required String tooltip,
     required bool selected,
+    bool showDot = false,
     required VoidCallback onTap,
   }) {
     final theme = Theme.of(context);
-    final tokens = context.sanctuaryTokens;
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: selected
-              ? SanctuaryColors.sunOrange.withValues(alpha: 0.14)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: selected ? SanctuaryColors.sunOrange : tokens.border,
-          ),
-        ),
-        child: Text(
-          label,
-          style: GoogleFonts.inter(
-            fontSize: 11.5,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: onTap,
+        child: Container(
+          height: 34,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
             color: selected
                 ? SanctuaryColors.sunOrange
-                : theme.colorScheme.onSurface.withValues(alpha: 0.78),
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Icon(
+                icon,
+                size: 17,
+                color: selected
+                    ? Colors.white
+                    : theme.colorScheme.onSurface.withValues(alpha: 0.7),
+              ),
+              if (showDot)
+                Positioned(
+                  right: -3,
+                  top: -2,
+                  child: Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? Colors.white
+                          : SanctuaryColors.sunOrange,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
@@ -442,7 +465,7 @@ class _SanctuaryNotificationsSheetState
           borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.all(13),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
@@ -452,39 +475,73 @@ class _SanctuaryNotificationsSheetState
                 width: !item.isRead ? 1.3 : 1,
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Top metadata row: Church Tenant + Scope + Time + Unread dot
-                Row(
+                // Category Icon Container
+                Stack(
+                  clipBehavior: Clip.none,
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(6),
+                      padding: const EdgeInsets.all(9),
                       decoration: BoxDecoration(
                         color: categoryColor.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(11),
                       ),
-                      child: Icon(categoryIcon, size: 14, color: categoryColor),
+                      child: Icon(categoryIcon, size: 17, color: categoryColor),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${item.churchName} · ${item.scopeLabel}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: categoryColor,
+                    if (!item.isRead)
+                      Positioned(
+                        right: -2,
+                        top: -2,
+                        child: Container(
+                          width: 9,
+                          height: 9,
+                          decoration: BoxDecoration(
+                            color: SanctuaryColors.sunOrange,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: theme.colorScheme.surface,
+                              width: 1.5,
                             ),
                           ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 11),
+                // Compact Title + 1-line Snippet + Minimal Metadata
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.scopeLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.inter(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: categoryColor,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          if (item.priority == NotificationPriority.high ||
+                              item.priority == NotificationPriority.urgent)
+                            const Padding(
+                              padding: EdgeInsets.only(right: 5),
+                              child: Icon(
+                                LucideIcons.flame,
+                                size: 12,
+                                color: SanctuaryColors.sunOrange,
+                              ),
+                            ),
                           Text(
-                            '${item.senderName} • ${_formatRelativeTime(item.createdAt)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            _formatRelativeTime(item.createdAt),
                             style: GoogleFonts.inter(
                               fontSize: 10,
                               color: tokens.textSecondary,
@@ -492,117 +549,36 @@ class _SanctuaryNotificationsSheetState
                           ),
                         ],
                       ),
-                    ),
-                    if (item.priority == NotificationPriority.high ||
-                        item.priority == NotificationPriority.urgent)
-                      Container(
-                        margin: const EdgeInsets.only(right: 6),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: SanctuaryColors.sunOrange.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          'Importante',
-                          style: GoogleFonts.inter(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                            color: SanctuaryColors.sunOrange,
-                          ),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 13.5,
+                          fontWeight:
+                              item.isRead ? FontWeight.w600 : FontWeight.w800,
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
-                    if (!item.isRead)
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: SanctuaryColors.sunOrange,
-                          shape: BoxShape.circle,
+                      const SizedBox(height: 2),
+                      Text(
+                        item.body.replaceAll('\n', ' '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 11.5,
+                          color: tokens.textSecondary,
                         ),
                       ),
-                  ],
-                ),
-
-                const SizedBox(height: 9),
-
-                // Title
-                Text(
-                  item.title,
-                  style: GoogleFonts.inter(
-                    fontSize: 13.5,
-                    fontWeight: item.isRead ? FontWeight.w600 : FontWeight.w800,
-                    color: theme.colorScheme.onSurface,
+                    ],
                   ),
                 ),
-
-                const SizedBox(height: 4),
-
-                // Body preview (full message opens on tap)
-                Text(
-                  item.body,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    height: 1.4,
-                    color: tokens.textSecondary,
-                  ),
-                ),
-
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    if (item.scriptureRef != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color:
-                              SanctuaryColors.waveNavy.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(7),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              LucideIcons.bookOpen,
-                              size: 12,
-                              color: theme.colorScheme.primary,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              item.scriptureRef!,
-                              style: GoogleFonts.inter(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    const Spacer(),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Leer mensaje',
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: SanctuaryColors.sunOrange,
-                          ),
-                        ),
-                        const SizedBox(width: 2),
-                        const Icon(
-                          LucideIcons.arrowRight,
-                          size: 13,
-                          color: SanctuaryColors.sunOrange,
-                        ),
-                      ],
-                    ),
-                  ],
+                const SizedBox(width: 8),
+                Icon(
+                  LucideIcons.chevronRight,
+                  size: 16,
+                  color: tokens.textSecondary,
                 ),
               ],
             ),
