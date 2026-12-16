@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/sanctuary_colors.dart';
 import '../../../../shared/widgets/quick_settings_sheet.dart';
+import '../../../notifications/presentation/widgets/notifications_bell_button.dart';
 import '../../../shell/presentation/views/sanctuary_main_shell.dart';
 
 class BiblicalRoute {
@@ -292,6 +293,7 @@ class _SanctuaryMapsViewState extends State<SanctuaryMapsView> {
           ],
         ),
         actions: [
+          const NotificationsBellButton(),
           IconButton(
             icon: const Icon(LucideIcons.settings2),
             tooltip: 'Ajustes Rápidos',

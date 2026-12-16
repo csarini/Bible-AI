@@ -6,6 +6,7 @@ import '../../../../core/providers/app_settings_providers.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../../core/theme/sanctuary_colors.dart';
 import '../../../../shared/widgets/quick_settings_sheet.dart';
+import '../../../notifications/presentation/widgets/notifications_bell_button.dart';
 import '../../../shell/presentation/views/sanctuary_main_shell.dart';
 import '../../data/ai_mentor_service.dart';
 import '../widgets/sanctuary_markdown_body.dart';
@@ -615,6 +616,7 @@ class _SanctuaryAiMentorViewState extends ConsumerState<SanctuaryAiMentorView> {
               ),
             ),
           ),
+          const NotificationsBellButton(),
           IconButton(
             icon: const Icon(LucideIcons.settings2),
             tooltip: 'Ajustes Rápidos',

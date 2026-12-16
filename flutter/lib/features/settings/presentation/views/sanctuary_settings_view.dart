@@ -16,6 +16,7 @@ import '../../../../shared/widgets/coachmark_guide_dialog.dart';
 import '../../../../shared/widgets/feedback_dialog.dart';
 import '../../../../shared/widgets/quick_settings_sheet.dart';
 import '../../../../shared/widgets/widget_preview_sheet.dart';
+import '../../../notifications/presentation/widgets/notifications_bell_button.dart';
 import '../../../shell/presentation/views/sanctuary_main_shell.dart';
 
 class SanctuarySettingsView extends ConsumerWidget {
@@ -360,6 +361,7 @@ class SanctuarySettingsView extends ConsumerWidget {
           ],
         ),
         actions: [
+          const NotificationsBellButton(),
           IconButton(
             icon: const Icon(LucideIcons.settings2),
             tooltip: 'Ajustes Rápidos',

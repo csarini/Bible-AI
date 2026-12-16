@@ -12,6 +12,7 @@ import '../../../../shared/services/home_widget_service.dart';
 import '../../../../shared/services/share_service.dart';
 import '../../../../shared/widgets/quick_settings_sheet.dart';
 import '../../../../shared/widgets/sanctuary_church_logo.dart';
+import '../../../notifications/presentation/widgets/notifications_bell_button.dart';
 import '../../../shell/presentation/views/sanctuary_main_shell.dart';
 
 class SanctuaryHomeView extends ConsumerStatefulWidget {
@@ -277,6 +278,7 @@ class _SanctuaryHomeViewState extends ConsumerState<SanctuaryHomeView> {
           ),
         ),
         actions: [
+          const NotificationsBellButton(),
           IconButton(
             icon: const Icon(LucideIcons.settings2),
             tooltip: 'Ajustes Rápidos',

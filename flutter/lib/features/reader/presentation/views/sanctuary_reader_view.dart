@@ -11,6 +11,7 @@ import '../../../../core/theme/sanctuary_colors.dart';
 import '../../../../shared/services/share_service.dart';
 import '../../../../shared/widgets/quick_settings_sheet.dart';
 import '../../../../shared/widgets/scripture_copyright_footer.dart';
+import '../../../notifications/presentation/widgets/notifications_bell_button.dart';
 import '../../../shell/presentation/views/sanctuary_main_shell.dart';
 import '../../data/services/getbible_service.dart';
 import '../../domain/entities/verse_entity.dart';
@@ -609,6 +610,7 @@ class _SanctuaryReaderViewState extends ConsumerState<SanctuaryReaderView> {
           ),
         ),
         actions: [
+          const NotificationsBellButton(),
           IconButton(
             icon: const Icon(LucideIcons.settings2),
             tooltip: 'Ajustes Rápidos de Lectura',

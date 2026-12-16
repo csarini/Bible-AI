@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../../core/theme/sanctuary_colors.dart';
 import '../../../../shared/widgets/quick_settings_sheet.dart';
+import '../../../notifications/presentation/widgets/notifications_bell_button.dart';
 import '../../../shell/presentation/views/sanctuary_main_shell.dart';
 import 'pulpit_presentation_view.dart';
 
@@ -232,6 +233,8 @@ class _SanctuaryEventsViewState extends State<SanctuaryEventsView> {
             tooltip: 'Nuevo Apunte / Prédica',
             onPressed: () => _openEventFormSheet(context),
           ),
+          // Notifications button
+          const NotificationsBellButton(),
           // QuickSettings button
           IconButton(
             icon: const Icon(LucideIcons.settings2),

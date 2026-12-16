@@ -15,6 +15,7 @@ import '../../../../core/theme/sanctuary_theme.dart';
 import '../../../../core/utils/string_utils.dart';
 import '../../../reader/domain/services/sanctuary_search_service.dart';
 import '../../../../shared/widgets/quick_settings_sheet.dart';
+import '../../../notifications/presentation/widgets/notifications_bell_button.dart';
 import '../../../shell/presentation/views/sanctuary_main_shell.dart';
 
 class SanctuarySearchLibraryView extends ConsumerStatefulWidget {
@@ -585,6 +586,7 @@ class _SanctuarySearchLibraryViewState
           ],
         ),
         actions: [
+          const NotificationsBellButton(),
           IconButton(
             icon: const Icon(LucideIcons.settings2),
             tooltip: 'Ajustes Rápidos',
