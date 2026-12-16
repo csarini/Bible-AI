@@ -302,7 +302,8 @@ class _SanctuaryNotificationsSheetState
           ] else ...[
             Divider(height: 1, color: tokens.border),
             Flexible(
-              child: _buildTopicPreferencesView(context, state, notifier, tokens),
+              child:
+                  _buildTopicPreferencesView(context, state, notifier, tokens),
             ),
           ],
         ],
@@ -353,8 +354,7 @@ class _SanctuaryNotificationsSheetState
             if (count > 0) ...[
               const SizedBox(width: 6),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 decoration: BoxDecoration(
                   color: isSelected
                       ? Colors.white.withValues(alpha: 0.22)
@@ -397,9 +397,7 @@ class _SanctuaryNotificationsSheetState
           height: 34,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected
-                ? SanctuaryColors.sunOrange
-                : Colors.transparent,
+            color: selected ? SanctuaryColors.sunOrange : Colors.transparent,
             borderRadius: BorderRadius.circular(9),
           ),
           child: Stack(
@@ -420,9 +418,8 @@ class _SanctuaryNotificationsSheetState
                     width: 6,
                     height: 6,
                     decoration: BoxDecoration(
-                      color: selected
-                          ? Colors.white
-                          : SanctuaryColors.sunOrange,
+                      color:
+                          selected ? Colors.white : SanctuaryColors.sunOrange,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -456,7 +453,8 @@ class _SanctuaryNotificationsSheetState
           color: Colors.redAccent.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: const Icon(LucideIcons.trash2, color: Colors.redAccent, size: 20),
+        child:
+            const Icon(LucideIcons.trash2, color: Colors.redAccent, size: 20),
       ),
       child: Material(
         color: item.isRead ? tokens.surfaceElevated : theme.colorScheme.surface,
@@ -595,7 +593,7 @@ class _SanctuaryNotificationsSheetState
     SanctuaryThemeExtension tokens,
   ) {
     final theme = Theme.of(context);
-    final topics = const [
+    const topics = [
       (
         id: 'church_all',
         title: 'Avisos Generales de la Iglesia',
@@ -701,7 +699,7 @@ class _SanctuaryNotificationsSheetState
               color: tokens.surfaceElevated,
               shape: BoxShape.circle,
             ),
-            child: Icon(
+            child: const Icon(
               LucideIcons.checkCircle2,
               size: 28,
               color: SanctuaryColors.emeraldGreen,
