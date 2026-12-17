@@ -260,3 +260,111 @@ class ChurchNotification {
         'is_pinned': isPinned,
       };
 }
+
+/// Dynamic notification topic/channel preference returned by the backend
+/// for segmented multi-tenant push delivery (FCM Topics).
+class NotificationTopicPreference {
+  final String id;
+  final String title;
+  final String? subtitle;
+  final String? churchId;
+  final bool isEnabled;
+
+  const NotificationTopicPreference({
+    required this.id,
+    required this.title,
+    this.subtitle,
+    this.churchId,
+    this.isEnabled = true,
+  });
+
+  NotificationTopicPreference copyWith({
+    bool? isEnabled,
+  }) {
+    return NotificationTopicPreference(
+      id: id,
+      title: title,
+      subtitle: subtitle,
+      churchId: churchId,
+      isEnabled: isEnabled ?? this.isEnabled,
+    );
+  }
+
+  factory NotificationTopicPreference.fromJson(Map<String, dynamic> json) {
+    return NotificationTopicPreference(
+      id: json['id'] as String? ?? json['topic'] as String? ?? '',
+      title: json['title'] as String? ?? json['name'] as String? ?? '',
+      subtitle: json['subtitle'] as String? ?? json['description'] as String?,
+      churchId: json['church_id'] as String? ?? json['churchId'] as String?,
+      isEnabled: json['is_enabled'] as bool? ??
+          json['isEnabled'] as bool? ??
+          json['subscribed'] as bool? ??
+          true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'subtitle': subtitle,
+        'church_id': churchId,
+        'is_enabled': isEnabled,
+      };
+}
+
+/// Normalized API response payload for multi-tenant notification synchronization.
+class NotificationsFeedResponse {
+  final List<TenantChurchContext> tenants;
+  final List<ChurchNotification> notifications;
+  final List<NotificationTopicPreference> topicPreferences;
+  final String? nextCursor;
+
+  const NotificationsFeedResponse({
+    this.tenants = const [],
+    this.notifications = const [],
+    this.topicPreferences = const [],
+    this.nextCursor,
+  });
+
+  factory NotificationsFeedResponse.fromJson(Map<String, dynamic> json) {
+    final dynamic rawData = json['data'];
+    final Map<String, dynamic> payload =
+        rawData is Map<String, dynamic> ? rawData : json;
+
+    final rawTenants = payload['tenants'] as List<dynamic>? ??
+        payload['churches'] as List<dynamic>? ??
+        const [];
+    final rawNotifications = payload['notifications'] as List<dynamic>? ??
+        payload['items'] as List<dynamic>? ??
+        const [];
+    final rawTopics = payload['topic_preferences'] as List<dynamic>? ??
+        payload['topicPreferences'] as List<dynamic>? ??
+        payload['topics'] as List<dynamic>? ??
+        const [];
+
+    return NotificationsFeedResponse(
+      tenants: rawTenants
+          .whereType<Map<String, dynamic>>()
+          .map(TenantChurchContext.fromJson)
+          .toList(),
+      notifications: rawNotifications
+          .whereType<Map<String, dynamic>>()
+          .map(ChurchNotification.fromJson)
+          .toList(),
+      topicPreferences: rawTopics
+          .whereType<Map<String, dynamic>>()
+          .map(NotificationTopicPreference.fromJson)
+          .toList(),
+      nextCursor: payload['next_cursor'] as String? ??
+          payload['nextCursor'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'tenants': tenants.map((t) => t.toJson()).toList(),
+        'notifications': notifications.map((n) => n.toJson()).toList(),
+        'topic_preferences': topicPreferences.map((p) => p.toJson()).toList(),
+        'next_cursor': nextCursor,
+      };
+}
+

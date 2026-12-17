@@ -125,6 +125,13 @@ class _SanctuaryNotificationsSheetState
                     ],
                   ),
                 ),
+                if (state.isApiConfigured)
+                  IconButton(
+                    icon: const Icon(LucideIcons.refreshCw, size: 18),
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'Sincronizar',
+                    onPressed: state.isSyncing ? null : () => notifier.refresh(),
+                  ),
                 if (unreadCount > 0)
                   IconButton(
                     icon: const Icon(
@@ -146,7 +153,7 @@ class _SanctuaryNotificationsSheetState
                   visualDensity: VisualDensity.compact,
                   tooltip: _showTopicPreferences
                       ? 'Ver notificaciones'
-                      : 'Preferencias por sede',
+                      : 'Preferencias',
                   onPressed: () {
                     setState(() {
                       _showTopicPreferences = !_showTopicPreferences;
@@ -163,40 +170,91 @@ class _SanctuaryNotificationsSheetState
             ),
           ),
 
-          const SizedBox(height: 10),
-
-          // Multi-Tenant Church Switcher Strip (compact labels)
-          SizedBox(
-            height: 34,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                _buildTenantChip(
-                  context: context,
-                  label: 'Todas',
-                  count: state.totalUnreadCount,
-                  isSelected: state.selectedTenantId == null,
-                  accentColor: SanctuaryColors.waveNavy,
-                  onTap: () => notifier.selectTenant(null),
-                ),
-                const SizedBox(width: 8),
-                ...state.tenants.map((tenant) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: _buildTenantChip(
-                      context: context,
-                      label: tenant.churchName,
-                      count: state.unreadCountForTenant(tenant.churchId),
-                      isSelected: state.selectedTenantId == tenant.churchId,
-                      accentColor: Color(tenant.accentColorValue),
-                      onTap: () => notifier.selectTenant(tenant.churchId),
-                    ),
-                  );
-                }),
-              ],
+          if (state.isSyncing)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: LinearProgressIndicator(
+                minHeight: 2,
+                color: SanctuaryColors.sunOrange,
+              ),
             ),
-          ),
+
+          if (state.errorMessage != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.redAccent.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: Colors.redAccent.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      LucideIcons.bell,
+                      size: 15,
+                      color: Colors.redAccent,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        state.errorMessage!,
+                        style: GoogleFonts.inter(
+                          fontSize: 11.5,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(LucideIcons.refreshCw, size: 15),
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'Reintentar',
+                      onPressed: () => notifier.refresh(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+          // Multi-Tenant Church Switcher Strip (rendered once tenants arrive from API)
+          if (state.tenants.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 34,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  _buildTenantChip(
+                    context: context,
+                    label: 'Todas',
+                    count: state.totalUnreadCount,
+                    isSelected: state.selectedTenantId == null,
+                    accentColor: SanctuaryColors.waveNavy,
+                    onTap: () => notifier.selectTenant(null),
+                  ),
+                  const SizedBox(width: 8),
+                  ...state.tenants.map((tenant) {
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _buildTenantChip(
+                        context: context,
+                        label: tenant.churchName,
+                        count: state.unreadCountForTenant(tenant.churchId),
+                        isSelected: state.selectedTenantId == tenant.churchId,
+                        accentColor: Color(tenant.accentColorValue),
+                        onTap: () => notifier.selectTenant(tenant.churchId),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ],
 
           const SizedBox(height: 10),
 
@@ -280,23 +338,37 @@ class _SanctuaryNotificationsSheetState
             // Notification Feed
             Flexible(
               child: filtered.isEmpty
-                  ? _buildEmptyState(context, tokens)
-                  : ListView.separated(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final item = filtered[index];
-                        return _buildNotificationCard(
-                          context,
-                          item: item,
-                          tokens: tokens,
-                          onTap: () => _handleNotificationTap(item),
-                          onDismiss: () =>
-                              notifier.dismissNotification(item.id),
-                        );
-                      },
+                  ? _buildEmptyState(context, tokens, state)
+                  : RefreshIndicator(
+                      onRefresh: () => notifier.refresh(),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                        itemCount: filtered.length +
+                            (state.nextCursor != null ? 1 : 0),
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          if (index >= filtered.length) {
+                            return Center(
+                              child: IconButton(
+                                icon: const Icon(LucideIcons.refreshCw, size: 18),
+                                tooltip: 'Cargar más',
+                                onPressed: () => notifier.loadMore(),
+                              ),
+                            );
+                          }
+                          final item = filtered[index];
+                          return _buildNotificationCard(
+                            context,
+                            item: item,
+                            tokens: tokens,
+                            onTap: () => _handleNotificationTap(item),
+                            onDismiss: () =>
+                                notifier.dismissNotification(item.id),
+                          );
+                        },
+                      ),
                     ),
             ),
           ] else ...[
@@ -593,101 +665,93 @@ class _SanctuaryNotificationsSheetState
     SanctuaryThemeExtension tokens,
   ) {
     final theme = Theme.of(context);
-    const topics = [
-      (
-        id: 'church_all',
-        title: 'Avisos Generales de la Iglesia',
-        subtitle: 'Vigilias, cultos unidos y comunicados pastorales (Tenant)',
-      ),
-      (
-        id: 'sede_central',
-        title: 'Mi Sede / Campus Local',
-        subtitle: 'Horarios, bautismos y actividades de tu sede asignada',
-      ),
-      (
-        id: 'celula_betel',
-        title: 'Mi Célula / Grupo Pequeño',
-        subtitle: 'Guías semanales y avisos de tu líder celular',
-      ),
-      (
-        id: 'annex_norte',
-        title: 'Anexos & Red de Iglesias',
-        subtitle: 'Avisos de otras sedes o congregaciones asociadas',
-      ),
-      (
-        id: 'daily_devotional',
-        title: 'Devocional y Versículo Diario',
-        subtitle: 'Recordatorio matutino de lectura bíblica',
-      ),
-    ];
+    final topics = state.topicPreferences;
+
+    if (topics.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: tokens.surfaceElevated,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                LucideIcons.slidersHorizontal,
+                size: 26,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Sin canales configurados',
+              style: GoogleFonts.inter(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Los canales de tu congregación se cargarán al conectar con la API.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                color: tokens.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return ListView(
       shrinkWrap: true,
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      children: topics.map((topic) {
+        final enabled = state.subscribedTopics.contains(topic.id);
+        return Container(
+          margin: const EdgeInsets.only(bottom: 8),
           decoration: BoxDecoration(
-            color: SanctuaryColors.waveNavy.withValues(alpha: 0.08),
+            color: tokens.surfaceElevated,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: tokens.border),
           ),
-          child: Row(
-            children: [
-              Icon(LucideIcons.shieldCheck,
-                  size: 18, color: theme.colorScheme.primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Suscripción segmentada multi-tenant (FCM Topics): elige qué niveles jerárquicos de tu iglesia pueden enviarte notificaciones.',
-                  style: GoogleFonts.inter(
-                    fontSize: 11.5,
-                    height: 1.4,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
+          child: SwitchListTile.adaptive(
+            dense: true,
+            value: enabled,
+            activeTrackColor: SanctuaryColors.sunOrange,
+            onChanged: (_) => notifier.toggleTopicSubscription(topic.id),
+            title: Text(
+              topic.title,
+              style: GoogleFonts.inter(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
               ),
-            ],
+            ),
+            subtitle: topic.subtitle != null && topic.subtitle!.isNotEmpty
+                ? Text(
+                    topic.subtitle!,
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      color: tokens.textSecondary,
+                    ),
+                  )
+                : null,
           ),
-        ),
-        const SizedBox(height: 12),
-        ...topics.map((topic) {
-          final enabled = state.subscribedTopics.contains(topic.id);
-          return Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            decoration: BoxDecoration(
-              color: tokens.surfaceElevated,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: tokens.border),
-            ),
-            child: SwitchListTile.adaptive(
-              dense: true,
-              value: enabled,
-              activeTrackColor: SanctuaryColors.sunOrange,
-              onChanged: (_) => notifier.toggleTopicSubscription(topic.id),
-              title: Text(
-                topic.title,
-                style: GoogleFonts.inter(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              subtitle: Text(
-                topic.subtitle,
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  color: tokens.textSecondary,
-                ),
-              ),
-            ),
-          );
-        }),
-      ],
+        );
+      }).toList(),
     );
   }
 
   Widget _buildEmptyState(
-      BuildContext context, SanctuaryThemeExtension tokens) {
+    BuildContext context,
+    SanctuaryThemeExtension tokens,
+    NotificationsState state,
+  ) {
+    final bool hasAnyNotifications = state.items.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
       child: Column(
@@ -699,15 +763,19 @@ class _SanctuaryNotificationsSheetState
               color: tokens.surfaceElevated,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              LucideIcons.checkCircle2,
+            child: Icon(
+              hasAnyNotifications
+                  ? LucideIcons.checkCircle2
+                  : LucideIcons.bell,
               size: 28,
-              color: SanctuaryColors.emeraldGreen,
+              color: hasAnyNotifications
+                  ? SanctuaryColors.emeraldGreen
+                  : Theme.of(context).colorScheme.primary,
             ),
           ),
           const SizedBox(height: 12),
           Text(
-            'Todo al día',
+            hasAnyNotifications ? 'Sin resultados' : 'Sin notificaciones',
             style: GoogleFonts.inter(
               fontSize: 15,
               fontWeight: FontWeight.w800,
@@ -715,7 +783,9 @@ class _SanctuaryNotificationsSheetState
           ),
           const SizedBox(height: 4),
           Text(
-            'No tienes notificaciones pendientes en esta categoría o congregación.',
+            hasAnyNotifications
+                ? 'No hay mensajes en este filtro.'
+                : 'Los avisos aparecerán aquí cuando se conecten con el servidor.',
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(
               fontSize: 12,
