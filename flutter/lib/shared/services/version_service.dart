@@ -92,9 +92,9 @@ class VersionService {
       debugPrint('[VersionService] Error inesperado en PackageInfo: $e');
       return const AppVersionStatus(
         appName: 'Biblia Inteligente',
-        packageName: 'com.santuaridigital.biblia',
-        version: '1.0.0',
-        buildNumber: '1',
+        packageName: 'com.elshaddai.biblia_inteligente',
+        version: '1.0.1',
+        buildNumber: '3',
       );
     }
   }
