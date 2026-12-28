@@ -13,6 +13,34 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+function Stop-StaleProjectBuildProcesses {
+    $projectRoot = (Get-Location).Path
+
+    Write-Host "   Deteniendo procesos de compilacion anteriores del proyecto..." -ForegroundColor Gray
+
+    if (Test-Path ".\android\gradlew.bat") {
+        & ".\android\gradlew.bat" --stop 2>$null | Out-Null
+    }
+
+    $buildProcesses = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.Name -in @("dart.exe", "java.exe") -and
+            $_.CommandLine -and
+            $_.CommandLine.Contains($projectRoot)
+        }
+
+    foreach ($buildProcess in $buildProcesses) {
+        Stop-Process -Id $buildProcess.ProcessId -Force -ErrorAction SilentlyContinue
+    }
+
+    Start-Sleep -Seconds 2
+
+    $hooksRunnerPath = Join-Path $projectRoot ".dart_tool\hooks_runner"
+    if (Test-Path $hooksRunnerPath) {
+        Remove-Item -Recurse -Force $hooksRunnerPath -ErrorAction SilentlyContinue
+    }
+}
+
 Write-Host "========================================================================" -ForegroundColor Cyan
 Write-Host " 🚀 PREPARANDO PUBLICACIÓN GOOGLE PLAY STORE" -ForegroundColor Cyan
 Write-Host " App: Biblia Inteligente (com.elshaddai.biblia_inteligente)" -ForegroundColor White
@@ -53,7 +81,12 @@ if (Test-Path $gradlePath) {
 
 # 3. Limpieza de caché
 Write-Host "`n[2/6] 🧹 Limpiando compilaciones anteriores (flutter clean)..." -ForegroundColor Yellow
-flutter clean | Out-Null
+Stop-StaleProjectBuildProcesses
+flutter clean
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "   ❌ Error al ejecutar 'flutter clean'." -ForegroundColor Red
+    exit $LASTEXITCODE
+}
 Write-Host "   ✅ Caché limpia." -ForegroundColor Green
 
 # 4. Obtener dependencias
@@ -84,6 +117,32 @@ if ($BuildAppBundle) {
     flutter build appbundle --release --obfuscate --split-debug-info=build/app/outputs/symbols
 
     if ($LASTEXITCODE -eq 0) {$aabPath = Resolve-Path "build\app\outputs\bundle\release\app-release.aab" -ErrorAction SilentlyContinue
+        $mappingPath = "build\app\outputs\mapping\release\mapping.txt"
+        $proguardMapInAab = $false
+
+        if (Test-Path $mappingPath) {
+            $mappingLines = (Get-Content $mappingPath).Count
+            Write-Host "   ✅ R8 mapping generado: $mappingPath ($mappingLines líneas)" -ForegroundColor Green
+
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            $aabArchive = [System.IO.Compression.ZipFile]::OpenRead($aabPath.Path)
+            try {
+                $proguardMapInAab = $null -ne $aabArchive.GetEntry(
+                    "BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map"
+                )
+            } finally {
+                $aabArchive.Dispose()
+            }
+
+            if ($proguardMapInAab) {
+                Write-Host "   ✅ Mapa de ofuscación incluido dentro del .aab." -ForegroundColor Green
+            } else {
+                Write-Host "   ⚠️ El .aab no contiene el mapa R8 de desofuscación." -ForegroundColor Red
+            }
+        } else {
+            Write-Host "   ⚠️ No se encontró el archivo mapping.txt de R8." -ForegroundColor Red
+        }
+
         Write-Host "`n========================================================================" -ForegroundColor Green
         Write-Host " 🎉 ¡APP BUNDLE GENERADO CON ÉXITO!" -ForegroundColor Green
         Write-Host " 📱 Listo para subir a Google Play Console:" -ForegroundColor White
