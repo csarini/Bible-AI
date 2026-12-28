@@ -113,35 +113,11 @@ if (-not $SkipRunner) {
 
 # 6. Compilar Android App Bundle (.aab) para Play Store
 if ($BuildAppBundle) {
-    Write-Host "`n[5/6] 📦 Compilando App Bundle Firmado (.aab) con Ofuscación..." -ForegroundColor Cyan
-    flutter build appbundle --release --obfuscate --split-debug-info=build/app/outputs/symbols
+    Write-Host "`n[5/6] 📦 Compilando App Bundle Firmado (.aab)..." -ForegroundColor Cyan
+    flutter build appbundle --release
 
-    if ($LASTEXITCODE -eq 0) {$aabPath = Resolve-Path "build\app\outputs\bundle\release\app-release.aab" -ErrorAction SilentlyContinue
-        $mappingPath = "build\app\outputs\mapping\release\mapping.txt"
-        $proguardMapInAab = $false
-
-        if (Test-Path $mappingPath) {
-            $mappingLines = (Get-Content $mappingPath).Count
-            Write-Host "   ✅ R8 mapping generado: $mappingPath ($mappingLines líneas)" -ForegroundColor Green
-
-            Add-Type -AssemblyName System.IO.Compression.FileSystem
-            $aabArchive = [System.IO.Compression.ZipFile]::OpenRead($aabPath.Path)
-            try {
-                $proguardMapInAab = $null -ne $aabArchive.GetEntry(
-                    "BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map"
-                )
-            } finally {
-                $aabArchive.Dispose()
-            }
-
-            if ($proguardMapInAab) {
-                Write-Host "   ✅ Mapa de ofuscación incluido dentro del .aab." -ForegroundColor Green
-            } else {
-                Write-Host "   ⚠️ El .aab no contiene el mapa R8 de desofuscación." -ForegroundColor Red
-            }
-        } else {
-            Write-Host "   ⚠️ No se encontró el archivo mapping.txt de R8." -ForegroundColor Red
-        }
+    if ($LASTEXITCODE -eq 0) {
+        $aabPath = Resolve-Path "build\app\outputs\bundle\release\app-release.aab" -ErrorAction SilentlyContinue
 
         Write-Host "`n========================================================================" -ForegroundColor Green
         Write-Host " 🎉 ¡APP BUNDLE GENERADO CON ÉXITO!" -ForegroundColor Green

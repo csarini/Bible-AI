@@ -93,8 +93,8 @@ class VersionService {
       return const AppVersionStatus(
         appName: 'Biblia Inteligente',
         packageName: 'com.elshaddai.biblia_inteligente',
-        version: '1.0.1',
-        buildNumber: '3',
+        version: '1.0.2',
+        buildNumber: '4',
       );
     }
   }

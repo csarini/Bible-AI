@@ -2,8 +2,8 @@ name: biblia_inteligente
 description: "Biblia Inteligente (Santuario Digital) – Bible reader and personal sanctuary with clean architecture."
 publish_to: "none"
 
-# Versión 1.0.1 (Build 3) - Corrección de cierre al iniciar en release/beta (R8/ProGuard y splash)
-version: 1.0.1+3
+# Versión 1.0.2 (Build 4) - Compilación release sin R8/ofuscación para corregir cierre al iniciar
+version: 1.0.2+4
 
 environment:
   sdk: ">=3.3.0 <4.0.0"

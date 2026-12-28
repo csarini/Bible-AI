@@ -55,9 +55,8 @@ android {
                 // Fallback para pruebas de compilación release antes de configurar key.properties
                 signingConfig = signingConfigs.debug
             }
-            minifyEnabled true
-            shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            minifyEnabled false
+            shrinkResources false
         }
     }
 
