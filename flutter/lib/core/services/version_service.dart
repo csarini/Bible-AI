@@ -189,13 +189,14 @@ class VersionService {
           await _updatePlugin.checkUpdateIos().timeout(storeCheckTimeout);
       final isAvailable =
           info.updateAvailability == UpdateAvailabilityIos.updateAvailable;
-      final resolvedAppStoreId =
-          (info.appStoreId != null && info.appStoreId!.isNotEmpty)
-              ? info.appStoreId
-              : (iosAppStoreId.isNotEmpty ? iosAppStoreId : null);
+      final resolvedAppStoreId = info.appStoreId.isNotEmpty
+          ? info.appStoreId
+          : (iosAppStoreId.isNotEmpty ? iosAppStoreId : null);
 
       return VersionCheckResult(
-        installedVersion: info.installedVersion ?? installedVersion,
+        installedVersion: info.installedVersion.isNotEmpty
+            ? info.installedVersion
+            : installedVersion,
         latestVersion: info.storeVersion,
         urgency: isAvailable
             ? SanctuaryUpdateUrgency.flexible
