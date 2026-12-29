@@ -20,7 +20,6 @@
 -keep class com.it_nomads.fluttersecurestorage.** { *; }
 -keep class androidx.security.crypto.** { *; }
 -keep class com.google.crypto.tink.** { *; }
--keep class de.ffuf.in_app_update.** { *; }
 -keep class dev.britannio.in_app_review.** { *; }
 -keep class com.google.android.play.core.** { *; }
 

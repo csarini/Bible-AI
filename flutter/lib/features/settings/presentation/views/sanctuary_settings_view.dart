@@ -11,7 +11,9 @@ import '../../../../core/providers/app_settings_providers.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../../core/services/secure_storage_service.dart'
     hide secureStorageServiceProvider;
+import '../../../../core/services/version_service.dart';
 import '../../../../core/theme/sanctuary_colors.dart';
+import '../../../../shared/widgets/app_update_prompt.dart';
 import '../../../../shared/widgets/coachmark_guide_dialog.dart';
 import '../../../../shared/widgets/feedback_dialog.dart';
 import '../../../../shared/widgets/quick_settings_sheet.dart';
@@ -722,6 +724,33 @@ class SanctuarySettingsView extends ConsumerWidget {
                   trailing: const Icon(LucideIcons.chevronRight, size: 16),
                   onTap: () => FeedbackDialog.show(context),
                 ),
+                if (VersionService.isStoreSupported) ...[
+                  const Divider(),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color:
+                            SanctuaryColors.cyanAccent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(LucideIcons.refreshCw,
+                          color: SanctuaryColors.cyanAccent, size: 20),
+                    ),
+                    title: Text(
+                      'Buscar Actualizaciones',
+                      style: GoogleFonts.inter(
+                          fontWeight: FontWeight.w700, fontSize: 13.5),
+                    ),
+                    subtitle: Text(
+                      'Verifica si hay una nueva versión disponible',
+                      style: GoogleFonts.inter(fontSize: 11),
+                    ),
+                    trailing: const Icon(LucideIcons.chevronRight, size: 16),
+                    onTap: () => AppUpdatePrompt.checkManually(context),
+                  ),
+                ],
               ],
             ),
           ),

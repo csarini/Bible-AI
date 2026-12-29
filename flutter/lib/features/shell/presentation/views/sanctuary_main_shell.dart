@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,6 +7,7 @@ import '../../../../core/providers/app_settings_providers.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../../core/theme/sanctuary_colors.dart';
 import '../../../../shared/services/home_widget_service.dart';
+import '../../../../shared/widgets/app_update_prompt.dart';
 import '../../../../shared/widgets/coachmark_guide_dialog.dart';
 import '../../../../shared/widgets/feedback_dialog.dart';
 import '../../../../shared/widgets/sanctuary_church_logo.dart';
@@ -36,11 +38,24 @@ class SanctuaryMainShell extends ConsumerStatefulWidget {
   ConsumerState<SanctuaryMainShell> createState() => _SanctuaryMainShellState();
 }
 
-class _SanctuaryMainShellState extends ConsumerState<SanctuaryMainShell> {
+class _SanctuaryMainShellState extends ConsumerState<SanctuaryMainShell>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initHomeWidgetDeepLinking();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(AppUpdatePrompt.checkOnStartup(context));
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(AppUpdatePrompt.checkPendingInstallOnResume(context));
+    }
   }
 
   void _initHomeWidgetDeepLinking() {
@@ -74,6 +89,7 @@ class _SanctuaryMainShellState extends ConsumerState<SanctuaryMainShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     HomeWidgetService.dispose();
     super.dispose();
   }

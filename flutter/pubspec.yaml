@@ -35,7 +35,7 @@ dependencies:
   flutter_secure_storage: ^9.2.2
   home_widget: ^0.7.0
   in_app_review: ^2.0.9
-  in_app_update: ^4.2.3
+  in_app_update_flutter: ^3.0.1
   package_info_plus: ^8.1.0
   path: ^1.9.1
   path_provider: ^2.1.4

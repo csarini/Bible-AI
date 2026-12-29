@@ -1,18 +1,20 @@
-import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
+import 'package:in_app_update_flutter/in_app_update_flutter.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:in_app_update/in_app_update.dart';
 
-/// Resultado del chequeo de actualización de la aplicación
+/// Resultado del chequeo de actualización de la aplicación (Android e iOS)
 class AppVersionStatus {
   final String appName;
   final String packageName;
   final String version;
   final String buildNumber;
   final bool isUpdateAvailable;
+  final bool isUpdateDownloaded;
   final bool immediateAllowed;
   final bool flexibleAllowed;
   final int? availableVersionCode;
+  final String? storeVersion;
+  final String? appStoreId;
   final String? errorMessage;
 
   const AppVersionStatus({
@@ -21,20 +23,31 @@ class AppVersionStatus {
     required this.version,
     required this.buildNumber,
     this.isUpdateAvailable = false,
+    this.isUpdateDownloaded = false,
     this.immediateAllowed = false,
     this.flexibleAllowed = false,
     this.availableVersionCode,
+    this.storeVersion,
+    this.appStoreId,
     this.errorMessage,
   });
 
   String get formattedVersion => 'v$version+$buildNumber';
 }
 
-/// Servicio integral para gestión de versiones y Google Play In-App Updates
+/// Servicio integral para gestión de versiones y actualizaciones nativas
+/// con `in_app_update_flutter` (Google Play en Android y App Store en iOS).
 class VersionService {
   VersionService._();
 
   static final VersionService instance = VersionService._();
+  final InAppUpdateFlutter _plugin = InAppUpdateFlutter();
+
+  static bool get _isAndroidSupported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  static bool get _isIosSupported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   PackageInfo? _cachedPackageInfo;
 
@@ -45,49 +58,84 @@ class VersionService {
     return _cachedPackageInfo!;
   }
 
-  /// Verifica si hay actualizaciones disponibles en Google Play (Android)
+  /// Verifica si hay actualizaciones disponibles en Google Play (Android) o App Store (iOS)
   Future<AppVersionStatus> checkForUpdate() async {
     try {
       final info = await getPackageInfo();
 
-      // In-App Update sólo está soportado en Android y plataformas nativas
-      if (kIsWeb || !Platform.isAndroid) {
-        return AppVersionStatus(
-          appName: info.appName,
-          packageName: info.packageName,
-          version: info.version,
-          buildNumber: info.buildNumber,
-          isUpdateAvailable: false,
-        );
+      if (_isAndroidSupported) {
+        try {
+          final updateInfo = await _plugin
+              .checkUpdateAndroid()
+              .timeout(const Duration(seconds: 6));
+
+          final isDownloaded =
+              updateInfo.installStatus == InstallStatusAndroid.downloaded;
+          final isAvailable = updateInfo.updateAvailability ==
+                  UpdateAvailabilityAndroid.updateAvailable ||
+              updateInfo.updateAvailability ==
+                  UpdateAvailabilityAndroid.developerTriggeredUpdateInProgress;
+
+          return AppVersionStatus(
+            appName: info.appName,
+            packageName: info.packageName,
+            version: info.version,
+            buildNumber: info.buildNumber,
+            isUpdateAvailable: isAvailable,
+            isUpdateDownloaded: isDownloaded,
+            immediateAllowed: updateInfo.isImmediateUpdateAllowed,
+            flexibleAllowed: updateInfo.isFlexibleUpdateAllowed,
+            availableVersionCode: updateInfo.availableVersionCode,
+          );
+        } catch (e) {
+          debugPrint(
+              '[VersionService] Error al verificar actualización en Play Store: $e');
+          return AppVersionStatus(
+            appName: info.appName,
+            packageName: info.packageName,
+            version: info.version,
+            buildNumber: info.buildNumber,
+            errorMessage: e.toString(),
+          );
+        }
       }
 
-      try {
-        final updateInfo = await InAppUpdate.checkForUpdate();
+      if (_isIosSupported) {
+        try {
+          final iosInfo = await _plugin
+              .checkUpdateIos()
+              .timeout(const Duration(seconds: 6));
+          final isAvailable = iosInfo.updateAvailability ==
+              UpdateAvailabilityIos.updateAvailable;
 
-        final isAvailable =
-            updateInfo.updateAvailability == UpdateAvailability.updateAvailable;
-
-        return AppVersionStatus(
-          appName: info.appName,
-          packageName: info.packageName,
-          version: info.version,
-          buildNumber: info.buildNumber,
-          isUpdateAvailable: isAvailable,
-          immediateAllowed: updateInfo.immediateUpdateAllowed,
-          flexibleAllowed: updateInfo.flexibleUpdateAllowed,
-          availableVersionCode: updateInfo.availableVersionCode,
-        );
-      } catch (e) {
-        debugPrint('[VersionService] Error al verificar actualización en Play Store: $e');
-        return AppVersionStatus(
-          appName: info.appName,
-          packageName: info.packageName,
-          version: info.version,
-          buildNumber: info.buildNumber,
-          isUpdateAvailable: false,
-          errorMessage: e.toString(),
-        );
+          return AppVersionStatus(
+            appName: info.appName,
+            packageName: info.packageName,
+            version: info.version,
+            buildNumber: info.buildNumber,
+            isUpdateAvailable: isAvailable,
+            storeVersion: iosInfo.storeVersion,
+            appStoreId: iosInfo.appStoreId,
+          );
+        } catch (e) {
+          debugPrint(
+              '[VersionService] Error al verificar actualización en App Store: $e');
+          return AppVersionStatus(
+            appName: info.appName,
+            packageName: info.packageName,
+            version: info.version,
+            buildNumber: info.buildNumber,
+            errorMessage: e.toString(),
+          );
+        }
       }
+
+      return AppVersionStatus(
+        appName: info.appName,
+        packageName: info.packageName,
+        version: info.version,
+        buildNumber: info.buildNumber,
+      );
     } catch (e) {
       debugPrint('[VersionService] Error inesperado en PackageInfo: $e');
       return const AppVersionStatus(
@@ -99,35 +147,45 @@ class VersionService {
     }
   }
 
-  /// Ejecuta una actualización inmediata (bloqueante para parches críticos)
-  Future<AppUpdateResult> performImmediateUpdate() async {
-    if (kIsWeb || !Platform.isAndroid) return AppUpdateResult.userDeniedUpdate;
+  /// Ejecuta una actualización inmediata en Android
+  Future<UpdateResultAndroid> performImmediateUpdate() async {
+    if (!_isAndroidSupported) return UpdateResultAndroid.userCanceled;
     try {
-      return await InAppUpdate.performImmediateUpdate();
+      return await _plugin.startImmediateUpdateAndroid();
     } catch (e) {
-      debugPrint('[VersionService] Error en performImmediateUpdate: $e');
-      return AppUpdateResult.inAppUpdateFailed;
+      debugPrint('[VersionService] Error en startImmediateUpdateAndroid: $e');
+      return UpdateResultAndroid.inAppUpdateFailed;
     }
   }
 
-  /// Inicia una actualización flexible (descarga en segundo plano mientras se usa la app)
-  Future<AppUpdateResult> startFlexibleUpdate() async {
-    if (kIsWeb || !Platform.isAndroid) return AppUpdateResult.userDeniedUpdate;
+  /// Inicia una actualización flexible en segundo plano en Android
+  Future<UpdateResultAndroid> startFlexibleUpdate() async {
+    if (!_isAndroidSupported) return UpdateResultAndroid.userCanceled;
     try {
-      return await InAppUpdate.startFlexibleUpdate();
+      return await _plugin.startFlexibleUpdateAndroid();
     } catch (e) {
-      debugPrint('[VersionService] Error en startFlexibleUpdate: $e');
-      return AppUpdateResult.inAppUpdateFailed;
+      debugPrint('[VersionService] Error en startFlexibleUpdateAndroid: $e');
+      return UpdateResultAndroid.inAppUpdateFailed;
     }
   }
 
-  /// Completa la actualización flexible reiniciando la aplicación
+  /// Completa la actualización flexible descargada en Android
   Future<void> completeFlexibleUpdate() async {
-    if (kIsWeb || !Platform.isAndroid) return;
+    if (!_isAndroidSupported) return;
     try {
-      await InAppUpdate.completeFlexibleUpdate();
+      await _plugin.completeUpdateAndroid();
     } catch (e) {
-      debugPrint('[VersionService] Error en completeFlexibleUpdate: $e');
+      debugPrint('[VersionService] Error en completeUpdateAndroid: $e');
+    }
+  }
+
+  /// Muestra la hoja nativa de actualización de App Store en iOS
+  Future<void> showIosUpdate({required String appStoreId}) async {
+    if (!_isIosSupported || appStoreId.isEmpty) return;
+    try {
+      await _plugin.showUpdateForIos(appStoreId: appStoreId);
+    } catch (e) {
+      debugPrint('[VersionService] Error en showUpdateForIos: $e');
     }
   }
 }
